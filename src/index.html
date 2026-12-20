@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HYROX Sim</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Builds HYROX race simulations from the equipment at your gym and keeps a workout log on your phone. Works offline.">
+<meta name="theme-color" content="#F4F4F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181F" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HYROX Sim">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{
+  --bg:#F4F4F1; --paper:#FFFFFF; --ink:#1C2430; --muted:#5D6672; --line:#D9DBD6;
+  --red:#C8312B; --blue:#2F5DA8; --done-ink:#3E6B3A; --warn-bg:#FBEBD9; --warn-ink:#8A4B0F;
+  --cond:"Avenir Next Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",sans-serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14181F; --paper:#1D232C; --ink:#E8EAED; --muted:#A1A9B4; --line:#2F3742;
+    --red:#FF6B5E; --blue:#8DB0EC; --done-ink:#9ED39A; --warn-bg:#3A2A17; --warn-ink:#F2C38B;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14181F; --paper:#1D232C; --ink:#E8EAED; --muted:#A1A9B4; --line:#2F3742;
+  --red:#FF6B5E; --blue:#8DB0EC; --done-ink:#9ED39A; --warn-bg:#3A2A17; --warn-ink:#F2C38B;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header.top{max-width:640px;margin:0 auto;padding:12px 16px 0;display:flex;align-items:center}
+.brand{font:800 1.15rem/1 var(--cond);letter-spacing:.05em;text-transform:uppercase}
+.brand b{color:var(--red)}
+main{max-width:640px;margin:0 auto;padding:12px 16px 150px}
+h1{font:800 clamp(2.2rem,9vw,3.2rem)/0.95 var(--cond);margin:8px 0 8px;letter-spacing:-0.01em}
+h2{font:800 1.5rem/1 var(--cond);margin:28px 0 10px}
+h3{font:700 1rem/1.2 var(--cond);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.step{font:700 .95rem var(--cond);color:var(--red);letter-spacing:.06em;text-transform:uppercase;margin-top:8px}
+.lede{color:var(--muted);margin:0 0 16px;max-width:60ch}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:4px;padding:14px;margin-bottom:12px}
+button{font:600 1rem -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer;border:1.5px solid var(--ink);background:transparent;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button.big{width:100%;min-height:56px;font-size:1.15rem}
+button.link{border:0;padding:0 4px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+button.mini{min-height:32px;padding:0 10px;font-size:.8rem;border-color:var(--line);text-transform:none;letter-spacing:0}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=text],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:10px;min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+label.field{display:grid;gap:4px;font-size:.9rem;color:var(--muted);margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border-radius:999px;border:1.5px solid var(--line);background:var(--paper)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:8px}
+.opt{display:flex;align-items:center;gap:10px;background:var(--paper);border:1.5px solid var(--line);border-radius:6px;padding:10px;min-height:48px;cursor:pointer}
+.opt input{width:22px;height:22px;accent-color:var(--red);flex:none;margin:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.msg{font-size:.9rem;color:var(--done-ink);min-height:1.4em;margin:6px 0}
+.warn{display:inline-block;background:var(--warn-bg);color:var(--warn-ink);border-radius:4px;padding:1px 8px;font-size:.82rem;font-weight:600;margin-top:4px}
+.round{display:grid;grid-template-columns:52px 1fr;gap:0 10px;background:var(--paper);border:1.5px solid var(--line);border-radius:4px;padding:12px 12px 4px;margin-bottom:12px;position:relative}
+.round::before,.round::after{content:"";position:absolute;top:10px;width:8px;height:8px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line)}
+.round::before{left:8px}.round::after{right:8px}
+.num{font:800 3.6rem/0.85 var(--cond);color:var(--red);text-align:center;padding-top:14px;font-variant-numeric:tabular-nums}
+.items{display:grid;min-width:0}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item.nocheck{grid-template-columns:1fr auto}
+.ck{position:relative;width:32px;height:32px;margin-top:2px}
+.ck input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.box{width:28px;height:28px;border:2px solid var(--ink);border-radius:4px;display:grid;place-items:center;pointer-events:none}
+.box svg{width:18px;height:18px;opacity:0;transform:scale(.6);transition:transform .15s,opacity .15s}
+.ck input:checked+.box{background:var(--done-ink);border-color:var(--done-ink)}
+.ck input:checked+.box svg{opacity:1;transform:none}
+.ck input:focus-visible+.box{outline:3px solid var(--blue);outline-offset:2px}
+.title{font-weight:600}
+.item.run .title{color:var(--blue)}
+.detail{color:var(--muted);font-size:.92rem}
+.item.done .title{text-decoration:line-through;text-decoration-thickness:2px}
+.side{display:grid;justify-items:end;gap:2px}
+.split{font:700 1rem var(--cond);color:var(--done-ink);font-variant-numeric:tabular-nums;min-height:1.2em}
+.swap{display:flex;align-items:center;gap:2px}
+.swap button{min-height:40px;min-width:40px;padding:0;border-color:var(--line);font-size:1.2rem;line-height:1}
+.swap span{font-size:.8rem;color:var(--muted);min-width:2.8em;text-align:center;font-variant-numeric:tabular-nums}
+.plain{background:var(--paper);border:1.5px solid var(--line);border-radius:4px;padding:2px 12px}
+.wk{width:100%;text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 10px;border:0;border-radius:0;padding:12px 0;min-height:0;border-bottom:1px solid var(--line);font-weight:400}
+.wk:last-child{border-bottom:0}
+.wk .t{font-weight:600}
+.wk .time{font:800 1.4rem/1 var(--cond);font-variant-numeric:tabular-nums;grid-row:span 2;align-self:center}
+.wkbody{padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.strava{font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:200px;margin:8px 0}
+.summary{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tag{background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1.5px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:8px}
+.bar-in .grow{flex:1}
+.clock{font:800 2.1rem/1 var(--cond);font-variant-numeric:tabular-nums;min-width:4.6ch}
+.prog{color:var(--muted);font-size:.85rem;flex:1;min-width:0}
+.confirm{background:var(--warn-bg);color:var(--warn-ink);border-radius:6px;padding:10px;margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.confirm span{flex:1;min-width:160px}
+.empty{color:var(--muted);padding:12px 0}
+.hidden-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+@media (prefers-reduced-motion: reduce){.box svg{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><span class="brand">HYROX <b>Sim</b></span></header>
+<main id="app"><p class="muted">Loading…</p></main>
+<div class="bar" id="bar" hidden></div>
+<input type="file" id="importFile" class="hidden-file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+
+<script>
+(function(){
+"use strict";
+
+/* ===================== Reference data ===================== */
+var EQUIP_GROUPS = [
+  ["Cardio", [["treadmill","Treadmill"],["outdoor","Outdoor running route"],["bike","Stationary bike"],["airbike","Air / assault bike"],["rower","Rower"],["skierg","SkiErg"],["stair","Stair climber"],["elliptical","Elliptical"],["jumprope","Jump rope"],["ropes","Battle ropes"]]],
+  ["Free weights", [["db","Dumbbells"],["kb","Kettlebells"],["barbell","Barbell + squat rack"],["trapbar","Trap bar"],["landmine","Landmine"],["sandbag","Sandbag"],["wallball","Wall-ball med ball + wall"],["medball","Medicine ball (any)"],["slamball","Slam ball"]]],
+  ["Machines", [["cable","Cable machine"],["legpress","Leg press"],["legext","Leg extension"],["hamcurl","Hamstring curl"],["latpull","Lat pulldown"],["seatedrow","Seated row machine"],["smith","Smith machine"],["sled","Sled"]]],
+  ["Bodyweight & other", [["box","Box or bench"],["space","Open floor lane (10 m+)"],["pullup","Pull-up bar"],["trx","Suspension trainer or rings"],["bands","Resistance bands"]]]
+];
+var EQUIP = []; EQUIP_GROUPS.forEach(function(g){ EQUIP = EQUIP.concat(g[1]); });
+var EQUIP_NAME = {}; EQUIP.forEach(function(e){ EQUIP_NAME[e[0]] = e[1]; });
+var AVOID = [
+  ["knee","Knees"],["back","Lower back"],["shoulder","Shoulders / overhead"],["wrist","Wrists"],
+  ["ankle","Ankles / Achilles"],["hip","Hips"],["grip","Grip / elbows"],["jump","Jumping"],["impact","Running impact"]
+];
+var AVOID_NAME = {}; AVOID.forEach(function(a){ AVOID_NAME[a[0]] = a[1]; });
+var DIVS = {wo:"Women Open", wp:"Women Pro", mo:"Men Open", mp:"Men Pro"};
+// Open/Pro loads from the HYROX 2026/27 singles rulebook.
+var LOADS = {
+  wo:{fc:"2 × 16 kg", one:"16 kg", lunge:"10 kg", wb:"4 kg", target:"2.70 m"},
+  wp:{fc:"2 × 24 kg", one:"24 kg", lunge:"20 kg", wb:"6 kg", target:"2.70 m"},
+  mo:{fc:"2 × 24 kg", one:"24 kg", lunge:"20 kg", wb:"6 kg", target:"3.00 m"},
+  mp:{fc:"2 × 32 kg", one:"32 kg", lunge:"30 kg", wb:"9 kg", target:"3.00 m"}
+};
+var LUNGE_HOW = {
+  "10 kg":"A 10 kg plate or light bar across your shoulders.",
+  "20 kg":"An empty Olympic bar is 20 kg; back-rack it from the squat rack.",
+  "30 kg":"Olympic bar (20 kg) plus a 5 kg plate each side."
+};
+var VOL = {
+  q:{name:"Quarter sim", f:0.25, est:"roughly 25–35 min"},
+  h:{name:"Half sim", f:0.5, est:"roughly 45–60 min"},
+  f:{name:"Full sim", f:1, est:"roughly 75–110 min"}
+};
+var MODES = {
+  close:{name:"Closest to race", desc:"Picks the most race-like option your gym allows."},
+  mix:{name:"Mix it up", desc:"Random picks from everything your gym allows, avoiding repeats within the plan and from your last workout."}
+};
+var RACE = ["SkiErg","Sled push","Sled pull","Burpee broad jumps","Row","Farmers carry","Sandbag lunges","Wall balls"];
+
+function n(x){ return Math.max(1, Math.round(x)); }
+function m(x){ return Math.max(5, Math.round(x/5)*5); }
+function mins(x){ var s = Math.round(x*60); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function opt(id, req, tags, t, d, extra){ var o = {id:id, req:req, tags:tags, t:t, d:d}; if(extra) for(var k in extra) o[k]=extra[k]; return o; }
+var B = ["bike","airbike"], DK = ["db","kb"], REAL = {real:true};
+
+/* Options are listed most race-like first. ids are shared across slots for the same movement,
+   so "Mix it up" can avoid using one movement twice in a plan. */
+var RUN = [
+  opt("tread",[["treadmill"]],["impact"], function(f){return m(1000*f)+" m treadmill run";}, function(){return "1% incline, goal race pace.";}, REAL),
+  opt("outdoor",[["outdoor"]],["impact"], function(f){return m(1000*f)+" m run";}, function(){return "Goal race pace.";}, REAL),
+  opt("incline",[["treadmill"]],["ankle"], function(f){return mins(5*f)+" incline walk, 10–12%";}, function(){return "Low-impact, time-matched to the run.";}),
+  opt("bike",[B],[], function(f){return "Bike "+mins(5*f)+" at run effort";}, function(){return "No impact, time-matched to the run.";}),
+  opt("elliptical",[["elliptical"]],[], function(f){return mins(5*f)+" elliptical at run effort";}, function(){return "Running motion without the impact.";}),
+  opt("stair",[["stair"]],["knee"], function(f){return mins(5*f)+" stair climber";}, function(){return "A pace where you can speak in short phrases.";}),
+  opt("row",[["rower"]],["back"], function(f){return "Row "+mins(5*f)+" at run effort";}, function(){return "No impact, time-matched to the run.";}),
+  opt("jog",[],["impact"], function(f){return mins(5*f)+" jog in place or high-knee march";}, function(){return "Fallback with no cardio equipment.";})
+];
+
+var STATIONS = [
+  [ // 1 SkiErg: overhead pull + hinge, about 4 minutes
+    opt("ski",[["skierg"]],["shoulder"], function(f){return m(1000*f)+" m SkiErg";}, function(){return "Drive with the legs into each pull.";}, REAL),
+    opt("row",[["rower"]],["back"], function(f){return m(1000*f)+" m row";}, function(){return "Same pull-and-hinge pattern as the ski.";}),
+    opt("cablepulldown",[B,["cable"]],["shoulder"], function(f){return "Bike "+mins(2*f)+" + "+n(40*f)+" cable straight-arm pulldowns";}, function(){return "Straight-arm pulldowns are the ski stroke on a cable. Hinge slightly at the hips.";}),
+    opt("bandpulldown",[["bands"]],["shoulder"], function(f){return n(60*f)+" band straight-arm pulldowns + "+n(30*f)+" air squats";}, function(){return "Anchor the band high; arms straight, pull to your thighs.";}),
+    opt("ropes",[["ropes"]],["shoulder"], function(f){return n(4*f)+" × 40 s battle-rope double slams, 20 s rest";}, function(){return "Both arms together, hinging with each slam like a ski pull.";}),
+    opt("bikeslam",[B,["slamball"]],["shoulder","back"], function(f){return "Bike "+mins(4*f)+" hard + "+n(30*f)+" slam-ball slams";}, function(){return "Slams copy the ski’s overhead hinge-and-pull. Slam balls only.";}),
+    opt("latpull",[["latpull"],B],["shoulder"], function(f){return n(4*f)+" × 12 lat pulldowns + bike "+mins(2*f);}, function(){return "Moderate weight, steady tempo, minimal rest.";}),
+    opt("kbswing",[B,DK],["back"], function(f){return "Bike "+mins(4*f)+" hard + "+n(30*f)+" kettlebell swings";}, function(){return "Swings train the hip hinge the ski relies on.";}),
+    opt("elliptical",[["elliptical"]],[], function(f){return mins(4*f)+" elliptical, pushing and pulling the handles hard";}, function(){return "Upper body working with every stride.";}),
+    opt("bike",[B],[], function(f){return "Bike "+mins(4*f)+" hard";}, function(){return "Time-matched; bike metres don’t convert to ski metres.";}),
+    opt("jacks",[],["jump","wrist"], function(f){return mins(4*f)+" jumping jacks and inchworms, 30 s each";}, function(){return "Bodyweight fallback.";}),
+    opt("march",[],[], function(f){return mins(4*f)+" high-knee march and good mornings, 30 s each";}, function(){return "Low-impact bodyweight fallback.";})
+  ],
+  [ // 2 Sled push: quad-dominant leg drive
+    opt("sled",[["sled"]],["knee"], function(f){return m(50*f)+" m sled push";}, function(){return "Race weight for your division.";}, REAL),
+    opt("platepush",[["barbell"],["space"]],["knee","wrist"], function(f){return m(50*f)+" m plate push";}, function(){return "Push a 20 kg plate on turf, or on a towel on a smooth floor. Hips low, short fast steps.";}),
+    opt("squat",[["barbell"]],["knee","back"], function(f){return n(4*f)+" × 10 barbell back squats";}, function(){return "A weight you could squat about 15 times; set the safety pins.";}),
+    opt("legpress",[["legpress"]],["knee"], function(f){return n(4*f)+" × 12 leg press";}, function(){return "Heavy enough that the last 3 reps are a grind; 30 s rest.";}),
+    opt("smith",[["smith"]],["knee"], function(f){return n(4*f)+" × 10 Smith-machine squats";}, function(){return "Feet slightly forward; a weight you could do about 15 times.";}),
+    opt("legext",[["legext"]],["knee"], function(f){return n(4*f)+" × 15 leg extensions";}, function(){return "Quad burn like the end of a sled push; 2 s squeeze at the top.";}),
+    opt("benchbike",[B],[], function(f){return "Bike "+n(4*f)+" × 30 s standing heavy climb, 15 s easy";}, function(){return "Max resistance you can still turn; drive through the legs.";}),
+    opt("goblet",[DK],["knee"], function(f){return n(4*f)+" × 12 goblet squats";}, function(){return "Heaviest weight you can hold at your chest for the set.";}),
+    opt("stepup",[["box"],DK],["knee"], function(f){return n(40*f)+" weighted step-ups, alternating";}, function(){return "Dumbbells at your sides, drive through the front heel.";}),
+    opt("stair",[["stair"]],["knee"], function(f){return mins(3*f)+" stair climber, fast";}, function(){return "Big steps, no leaning on the rails.";}),
+    opt("thrust",[["barbell"],["box"]],["hip"], function(f){return n(4*f)+" × 10 barbell hip thrusts";}, function(){return "Hip drive with little knee load; shoulders on a bench.";}),
+    opt("wallsit",[],["knee"], function(f){return n(4*f)+" × 45 s wall sit";}, function(){return "Bodyweight fallback, thighs parallel to the floor.";}),
+    opt("bridge",[],["hip"], function(f){return n(4*f)+" × 12 single-leg glute bridges per side";}, function(){return "Bodyweight, low knee load.";})
+  ],
+  [ // 3 Sled pull: back, grip, posterior chain
+    opt("sled",[["sled"]],["back","grip"], function(f){return m(50*f)+" m sled pull";}, function(){return "Race weight for your division.";}, REAL),
+    opt("cablerope",[["cable"]],["back","grip"], function(f){return n(4*f)+" × 12 standing cable rope rows";}, function(){return "Sit back into a half squat like the sled-pull stance, and pull hand to hip.";}),
+    opt("bbrow",[["barbell"]],["back","grip"], function(f){return n(30*f)+" barbell bent-over rows + "+n(30*f)+" Romanian deadlifts";}, function(){return "A weight you could row about 15 times.";}),
+    opt("trapdl",[["trapbar"]],["back","grip"], function(f){return n(4*f)+" × 8 trap bar deadlifts";}, function(){return "Heavy but smooth; posterior chain and grip like the pull.";}),
+    opt("seatedrow",[["seatedrow"]],["grip"], function(f){return n(4*f)+" × 12 seated machine rows";}, function(){return "Pull to the lower ribs, 1 s squeeze.";}),
+    opt("landminerow",[["landmine"]],["back","grip"], function(f){return n(4*f)+" × 10 landmine rows";}, function(){return "Straddle the bar, hinge, row to your chest.";}),
+    opt("dbrow",[DK],["back","grip"], function(f){return n(30*f)+" dumbbell bent-over rows + "+n(30*f)+" dumbbell RDLs";}, function(){return "Same pattern with dumbbells.";}),
+    opt("latpull",[["latpull"]],["shoulder","grip"], function(f){return n(4*f)+" × 12 lat pulldowns";}, function(){return "Full stretch at the top, pull to the upper chest.";}),
+    opt("trxrow",[["trx"]],["grip"], function(f){return n(4*f)+" × 12 suspension rows";}, function(){return "Walk your feet forward to make it harder.";}),
+    opt("pullup",[["pullup"]],["shoulder","grip"], function(f){return n(4*f)+" × 8 pull-ups, band-assisted if needed";}, function(){return "Pulling strength and grip.";}),
+    opt("csrow",[["db"],["box"]],["grip"], function(f){return n(30*f)+" chest-supported dumbbell rows";}, function(){return "Face-down on an incline bench keeps load off the lower back.";}),
+    opt("hamcurl",[["hamcurl"]],[], function(f){return n(4*f)+" × 12 hamstring curls";}, function(){return "Hamstrings work hard in the sled-pull brace.";}),
+    opt("bandrow",[["bands"]],[], function(f){return n(4*f)+" × 15 band rows + 15 pull-aparts";}, function(){return "Light on the joints; squeeze the shoulder blades.";}),
+    opt("ytw",[],[], function(f){return n(4*f)+" × 10 prone Y-T-W raises + "+n(4*f)+" × 15 glute bridges";}, function(){return "Bodyweight fallback for upper back and hips.";})
+  ],
+  [ // 4 Burpee broad jumps
+    opt("bbj",[["space"]],["jump","wrist","knee"], function(f){return m(80*f)+" m burpee broad jumps";}, function(f){return "About "+n(40*f)+" reps at roughly 2 m per jump. Chest to floor, feet together.";}, REAL),
+    opt("burpjump",[],["jump","wrist"], function(f){return n(40*f)+" burpees with a jump";}, function(){return "For when there’s no open lane.";}),
+    opt("burpbox",[["box"]],["jump","wrist","knee"], function(f){return n(30*f)+" burpee box jump-overs";}, function(){return "Jump or step over a low box after each burpee.";}),
+    opt("broadpush",[["space"]],["jump","wrist"], function(f){return n(20*f)+" broad jumps + "+n(20*f)+" push-ups";}, function(){return "The two halves of the race move, split up.";}),
+    opt("squatjump",[],["jump","wrist","knee"], function(f){return n(25*f)+" squat jumps + "+n(25*f)+" push-ups";}, function(){return "Land softly; chest to floor on the push-ups.";}),
+    opt("rope",[["jumprope"]],["jump","wrist"], function(f){return mins(2*f)+" jump rope + "+n(20*f)+" push-ups";}, function(){return "Fast singles; push-ups unbroken if you can.";}),
+    opt("stepback",[],["wrist"], function(f){return n(40*f)+" step-back burpees, no jump";}, function(){return "Step the feet back and in instead of jumping.";}),
+    opt("climbers",[],["wrist"], function(f){return n(40*f)+" mountain climbers per side + "+n(20*f)+" squat thrusts";}, function(){return "Hips level, knees driving fast.";}),
+    opt("stair",[["stair"]],[], function(f){return mins(3*f)+" stair climber, fast";}, function(){return "No jumping and no hands on the floor.";}),
+    opt("squatlunge",[],["knee"], function(f){return n(40*f)+" air squats + "+n(40*f)+" reverse lunges";}, function(){return "No hands on the floor.";})
+  ],
+  [ // 5 Row: legs and pull, about 4 minutes
+    opt("row",[["rower"]],["back"], function(f){return m(1000*f)+" m row";}, function(){return "Long leg drive, steady split.";}, REAL),
+    opt("bike",[B],[], function(f){return "Bike "+mins(4*f)+" steady-hard";}, function(){return "Time-matched; an effort you could hold for about 10 minutes.";}),
+    opt("ski",[["skierg"]],["shoulder"], function(f){return m(1000*f)+" m SkiErg";}, function(){return "Similar full-body pull.";}),
+    opt("cablerowbike",[B,["cable"]],["grip"], function(f){return "Bike "+mins(2*f)+" + "+n(30*f)+" seated cable rows";}, function(){return "The row’s pull with the bike carrying the cardio.";}),
+    opt("machrowbike",[B,["seatedrow"]],["grip"], function(f){return "Bike "+mins(2*f)+" + "+n(30*f)+" seated machine rows";}, function(){return "The row’s pull with the bike carrying the cardio.";}),
+    opt("elliptical",[["elliptical"]],[], function(f){return mins(4*f)+" elliptical, steady-hard";}, function(){return "Push and pull the handles throughout.";}),
+    opt("stair",[["stair"]],["knee"], function(f){return mins(4*f)+" stair climber, steady";}, function(){return "Leg-heavy cardio.";}),
+    opt("ropes",[["ropes"]],["shoulder"], function(f){return n(4*f)+" × 40 s battle-rope alternating waves, 20 s rest";}, function(){return "Stay in a quarter squat.";}),
+    opt("rope",[["jumprope"]],["jump"], function(f){return mins(4*f)+" jump rope, 40 s on / 20 s off";}, function(){return "Light, fast bounces.";}),
+    opt("incline",[["treadmill"]],["ankle"], function(f){return mins(4*f)+" incline walk, 10–12%";}, function(){return "Low-impact cardio.";}),
+    opt("shadow",[],[], function(f){return mins(4*f)+" shadow boxing and marching, 30 s each";}, function(){return "Bodyweight fallback.";})
+  ],
+  [ // 6 Farmers carry: grip, core, upper back
+    opt("carry",[DK,["space"]],["grip","back"], function(f,L){return m(200*f)+" m farmers carry, "+L.fc;}, function(){return "Mark a 10 m lane; each out-and-back is 20 m.";}, REAL),
+    opt("trapcarry",[["trapbar"],["space"]],["grip","back"], function(f,L){return m(200*f)+" m trap bar carry";}, function(f,L){return "Load the bar to about the same total as "+L.fc+".";}),
+    opt("suitcase",[DK,["space"]],["grip"], function(f,L){return m(200*f)+" m suitcase carry, "+L.one+", switching hands each lap";}, function(){return "One weight at a time; don’t lean toward it.";}),
+    opt("shrug",[DK],["grip"], function(f,L){return n(4*f)+" rounds of 15 shrugs + 30 s hold, "+L.fc;}, function(){return "Race load and grip without walking; 15 s rest between rounds.";}),
+    opt("traphold",[["trapbar"]],["grip"], function(f){return n(4*f)+" rounds of 10 trap bar shrugs + 30 s hold";}, function(f,L){return "About the same total as "+L.fc+".";}),
+    opt("cableshrug",[["cable"]],["grip"], function(f){return n(4*f)+" rounds of 15 cable shrugs + 30 s hold";}, function(){return "Heavy stack, tall posture.";}),
+    opt("hang",[["pullup"]],["grip","shoulder"], function(f){return n(4*f)+" × 30 s dead hang";}, function(){return "Builds the grip endurance the carry needs.";}),
+    opt("pinch",[["barbell"]],["grip"], function(f){return n(4*f)+" × 30 s plate pinch hold";}, function(){return "Two plates smooth sides out, pinched in each hand.";}),
+    opt("pallof",[["cable","bands"]],[], function(f){return n(4*f)+" × 10 Pallof presses per side";}, function(){return "Anti-rotation core work without loading the grip.";}),
+    opt("plank",[],[], function(f){return n(4*f)+" × 40 s forearm plank + 10 dead bugs";}, function(){return "Core bracing without loading the grip.";})
+  ],
+  [ // 7 Sandbag lunges
+    opt("sandbag",[["sandbag"],["space"]],["knee"], function(f,L){return m(100*f)+" m sandbag lunges, "+L.lunge;}, function(f){return "About "+n(80*f)+" lunges at roughly 1.25 m per step. Back knee touches each rep.";}, REAL),
+    opt("barbell",[["barbell"]],["knee","back"], function(f,L){return n(80*f)+" barbell lunges, "+L.lunge;}, function(f,L){return LUNGE_HOW[L.lunge]+" Walking, or reverse lunges in place if space is tight.";}),
+    opt("dblunge",[DK],["knee"], function(f,L){return n(80*f)+" dumbbell lunges, "+L.lunge+" total";}, function(){return "Goblet-style, or split between two dumbbells.";}),
+    opt("kbrack",[["kb"]],["knee"], function(f){return n(60*f)+" front-rack kettlebell lunges";}, function(){return "Kettlebell held at the chest, elbows tucked.";}),
+    opt("smithlunge",[["smith"]],["knee"], function(f){return n(4*f)+" × 10 Smith-machine reverse lunges per side";}, function(){return "Light load; step back far enough for a vertical shin.";}),
+    opt("bulgarian",[["box"]],["knee"], function(f){return n(4*f)+" × 10 Bulgarian split squats per side";}, function(){return "Rear foot on a bench; add dumbbells if bodyweight is easy.";}),
+    opt("stepup",[["box"]],["knee"], function(f){return n(80*f)+" step-ups, alternating";}, function(){return "Full stand at the top of each step.";}),
+    opt("sllegpress",[["legpress"]],["knee"], function(f){return n(4*f)+" × 10 single-leg leg press per side";}, function(){return "Moderate weight; one leg at a time like a lunge.";}),
+    opt("extcurl",[["legext"],["hamcurl"]],["knee"], function(f){return n(4*f)+" × 12 leg extensions + "+n(4*f)+" × 12 hamstring curls";}, function(){return "Superset, minimal rest.";}),
+    opt("pullthrough",[["cable"]],[], function(f){return n(4*f)+" × 15 cable pull-throughs";}, function(){return "Glutes and hamstrings with low knee load.";}),
+    opt("bwlunge",[],["knee"], function(f){return n(80*f)+" bodyweight lunges";}, function(){return "Walking, or reverse in place.";}),
+    opt("bridges",[],["hip"], function(f){return n(4*f)+" × 12 single-leg glute bridges per side + "+n(4*f)+" × 15 calf raises";}, function(){return "Low knee load.";})
+  ],
+  [ // 8 Wall balls
+    opt("wb",[["wallball"]],["shoulder","knee"], function(f,L){return n(100*f)+" wall balls, "+L.wb+" to "+L.target;}, function(){return "Hips below knees every rep.";}, REAL),
+    opt("thruster",[DK],["shoulder","knee"], function(f,L){return n(100*f)+" dumbbell thrusters, "+L.wb;}, function(){return "One dumbbell goblet-style, nearest to the ball weight. Front squat into a press in one motion.";}),
+    opt("mbpress",[["medball"]],["shoulder","knee"], function(f){return n(100*f)+" med-ball squat-to-press";}, function(){return "Hold the ball at your chest, squat, then press it overhead as you stand. No throw needed.";}),
+    opt("bbthruster",[["barbell"]],["shoulder","knee"], function(f){return n(60*f)+" barbell thrusters, empty or light bar";}, function(){return "Front-rack the bar from the squat rack; break into sets of 10–15.";}),
+    opt("landminepress",[["landmine"]],["shoulder","knee"], function(f){return n(60*f)+" landmine squat-to-press";}, function(){return "Squat holding the bar end, press up and forward as you stand.";}),
+    opt("bandthruster",[["bands"]],["shoulder","knee"], function(f){return n(100*f)+" band squat-to-press";}, function(){return "Stand on the band, handles at shoulders.";}),
+    opt("goblet",[DK],["knee"], function(f){return n(100*f)+" goblet squats";}, function(){return "A weight you could squat about 25 times; no overhead component.";}),
+    opt("legpress",[["legpress"]],["knee"], function(f){return n(4*f)+" × 25 leg press, light";}, function(){return "High reps to match wall-ball leg fatigue.";}),
+    opt("smith",[["smith"]],["knee"], function(f){return n(4*f)+" × 20 Smith-machine squats, light";}, function(){return "High reps, steady tempo.";}),
+    opt("air",[],["knee"], function(f){return n(100*f)+" air squats, arms reaching overhead";}, function(){return "Bodyweight fallback.";}),
+    opt("press",[["db"],["box"]],["shoulder"], function(f){return n(4*f)+" × 12 seated dumbbell overhead presses";}, function(){return "Low knee load.";})
+  ]
+];
+var WARM = [["w1","5 min easy cardio","Conversational effort."],["w2","Mobility","10 leg swings per leg, 5 world’s greatest stretches per side, 10 air squats."],["w3","Primers","Two short build-ups on your run option, plus a few reps of the first two stations."]];
+var COOL = [["c1","5–10 min easy walk or bike","Let your heart rate come down."],["c2","Stretch","Hip flexors, quads, calves and lats, about 60 s each."]];
+
+/* ===================== Storage (this device only) ===================== */
+var LKEY = "hyroxSim.data.v1", SKEY = "hyroxSim.session.v1", BKEY = "hyroxSim.lastBackup";
+var Store = {
+  items:{},
+  load:function(){ try{ var o = JSON.parse(localStorage.getItem(LKEY)||"null"); this.items = (o && o.items) || {}; }catch(e){ this.items = {}; } },
+  save:function(){ try{ localStorage.setItem(LKEY, JSON.stringify({items:this.items})); return true; }catch(e){ return false; } },
+  list:function(type){ var out=[]; for(var k in this.items){ var v=this.items[k]; if(v && v.type===type) out.push(Object.assign({id:k}, v)); } return out; },
+  get:function(id){ return this.items[id]; },
+  put:function(id, obj){ this.items[id] = obj; return this.save(); },
+  del:function(id){ delete this.items[id]; return this.save(); }
+};
+Store.load();
+if(navigator.storage && navigator.storage.persist){ try{ navigator.storage.persist(); }catch(e){} }
+
+/* ===================== Backup ===================== */
+function backupJSON(){
+  return JSON.stringify({app:"hyrox-sim", version:1, exportedAt:new Date().toISOString(), items:Store.items}, null, 2);
+}
+function parseBackup(text){
+  var o; try{ o = JSON.parse(text); }catch(e){ return {error:"That file isn’t a valid backup."}; }
+  if(!o || o.app!=="hyrox-sim" || typeof o.items!=="object" || !o.items) return {error:"That file isn’t a HYROX Sim backup."};
+  var items = {}, counts = {workout:0, gym:0, profile:0};
+  for(var k in o.items){
+    var v = o.items[k];
+    if(!v || typeof v!=="object" || !/^[\w-]{1,80}$/.test(k)) continue;
+    if(v.type==="workout" && Array.isArray(v.items) && typeof v.date==="string"){ items[k]=v; counts.workout++; }
+    else if(v.type==="gym" && typeof v.name==="string" && Array.isArray(v.equipment)){ items[k]=v; counts.gym++; }
+    else if(v.type==="profile" && k==="profile"){ items[k]=v; counts.profile++; }
+  }
+  return {items:items, counts:counts};
+}
+function applyBackup(parsed){ for(var k in parsed.items) Store.items[k] = parsed.items[k]; return Store.save(); }
+
+/* ===================== App state ===================== */
+var S = {screen:"home", setup:null, plan:null, sess:null, lastId:null, open:null, confirm:null, msg:"", pendingImport:null};
+try{ var saved = JSON.parse(localStorage.getItem(SKEY)||"null"); if(saved){ S.setup=saved.setup; S.plan=saved.plan; S.sess=saved.sess; S.lastId=saved.lastId; } }catch(e){}
+function persist(){ try{ localStorage.setItem(SKEY, JSON.stringify({setup:S.setup, plan:S.plan, sess:S.sess, lastId:S.lastId})); }catch(e){} }
+
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function fmt(ms){ var t=Math.floor(ms/1000), h=Math.floor(t/3600), mm=Math.floor(t%3600/60), s=t%60; return (h? h+":"+String(mm).padStart(2,"0") : mm)+":"+String(s).padStart(2,"0"); }
+function dateStr(iso){ try{ return new Date(iso).toLocaleDateString(undefined,{weekday:"short", month:"short", day:"numeric", year:"numeric"}); }catch(e){ return iso; } }
+
+/* ===================== Planning ===================== */
+function has(eq, req){ return req.every(function(group){ return group.some(function(k){ return eq.indexOf(k) > -1; }); }); }
+function hits(o, avoid){ return o.tags.filter(function(t){ return avoid.indexOf(t) > -1; }); }
+function eligible(opts){ var eq=S.setup.equip; return opts.filter(function(o){ return has(eq, o.req); }); }
+function ranked(opts){
+  var av = S.setup.avoid, el = eligible(opts);
+  return el.filter(function(o){ return !hits(o,av).length; }).concat(el.filter(function(o){ return hits(o,av).length; }));
+}
+function slotOpts(key){ return key.charAt(0)==="r" ? RUN : STATIONS[+key.slice(1)-1]; }
+function findOpt(key, id){ var o = slotOpts(key); for(var i=0;i<o.length;i++) if(o[i].id===id) return o[i]; return o[o.length-1]; }
+function sig(){ var s=S.setup; return JSON.stringify([s.equip.slice().sort(), s.avoid.slice().sort(), s.mode]); }
+function lastPicks(){
+  var ws = Store.list("workout").sort(function(a,b){ return a.date<b.date?1:-1; });
+  return (ws[0] && ws[0].picks) || {};
+}
+function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+/* Mix it up: random among clean options, avoiding a movement already used in this plan and the
+   pick this slot had in the last saved workout; each rule is relaxed if nothing else is left. */
+function mixPick(key, used, last){
+  var r = ranked(slotOpts(key)), av = S.setup.avoid;
+  var clean = r.filter(function(o){ return !hits(o,av).length; });
+  var pool = clean.length ? clean : r;
+  var tiers = [
+    pool.filter(function(o){ return used.indexOf(o.id)<0 && o.id!==last[key]; }),
+    pool.filter(function(o){ return used.indexOf(o.id)<0; }),
+    pool
+  ];
+  for(var i=0;i<tiers.length;i++) if(tiers[i].length) return pickRandom(tiers[i]).id;
+  return r[0].id;
+}
+function buildPlan(){
+  var p = {sig:sig(), pick:{}}, used = [], last = lastPicks();
+  for(var i=1;i<=8;i++){
+    p.pick["r"+i] = ranked(RUN)[0].id;
+    var k = "s"+i;
+    p.pick[k] = S.setup.mode==="mix" ? mixPick(k, used, last) : ranked(STATIONS[i-1])[0].id;
+    used.push(p.pick[k]);
+  }
+  S.plan = p;
+}
+function shuffleStations(){
+  var used = [], last = lastPicks();
+  for(var i=1;i<=8;i++){ var k="s"+i; S.plan.pick[k] = mixPick(k, used, last); used.push(S.plan.pick[k]); }
+}
+function f(){ return VOL[S.setup.vol].f; }
+function L(){ return LOADS[S.setup.div]; }
+
+function newSetup(){
+  var prof = Store.get("profile") || {};
+  var gym = prof.lastGym && Store.get(prof.lastGym);
+  return {
+    gymId: gym ? prof.lastGym : null, gymName: gym ? gym.name : "",
+    equip: gym ? gym.equipment.slice() : [],
+    avoid: (prof.avoid||[]).slice(), notes: prof.notes||"",
+    div: prof.div||"wo", vol: prof.vol||"h", mode: prof.mode||"close"
+  };
+}
+function saveProfile(){
+  var s=S.setup, prof = Object.assign({}, Store.get("profile")||{}, {type:"profile", avoid:s.avoid.slice(), notes:s.notes, div:s.div, vol:s.vol, mode:s.mode});
+  if(s.gymId) prof.lastGym = s.gymId;
+  Store.put("profile", prof);
+}
+
+/* ===================== Timer ===================== */
+function elapsed(){ var x=S.sess; if(!x) return 0; return x.banked + (x.startAt ? Date.now()-x.startAt : 0); }
+function running(){ return !!(S.sess && (S.sess.startAt || S.sess.banked)); }
+
+/* ===================== Rendering ===================== */
+var app = document.getElementById("app"), bar = document.getElementById("bar");
+var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+
+function render(keep){
+  var y = window.scrollY;
+  var fn = {home:vHome, gym:vGym, avoid:vAvoid, format:vFormat, plan:vPlan, workout:vWorkout, done:vDone}[S.screen] || vHome;
+  fn();
+  window.scrollTo(0, keep ? y : 0);
+}
+function rerender(){ render(true); }
+function setBar(html){ if(html){ bar.innerHTML = '<div class="bar-in">'+html+'</div>'; bar.hidden=false; } else { bar.hidden=true; bar.innerHTML=""; } }
+
+function vHome(){
+  var ws = Store.list("workout").sort(function(a,b){ return a.date<b.date?1:-1; });
+  var gyms = Store.list("gym").sort(function(a,b){ return a.name.localeCompare(b.name); });
+  var h = '<h1>Train like race day</h1><p class="lede">Build a HYROX simulation from what your gym has, work around anything that hurts, and keep a log of every finish time.</p>';
+  if(S.plan){
+    h += '<div class="card"><div class="title">Workout in progress</div><p class="muted small" style="margin:4px 0 10px">'+esc(S.setup.gymName||"Unsaved gym")+' · '+VOL[S.setup.vol].name+(running()?' · '+fmt(elapsed())+' on the clock':'')+'</p>'+
+         '<div class="row"><button class="go" data-act="resume">Resume</button><button data-act="ask" data-c="discard">Discard</button></div>'+
+         (S.confirm==="discard" ? '<div class="confirm"><span>Discard this workout? Nothing from it will be saved.</span><button class="go" data-act="discard">Discard</button><button data-act="cancel">Keep</button></div>' : '')+
+         '</div>';
+  } else h += '<button class="go big" data-act="new">New workout</button>';
+
+  h += '<h2>Past workouts</h2>';
+  if(!ws.length) h += '<p class="empty">Finished workouts and their times will show here.</p>';
+  else {
+    h += '<div class="plain">';
+    ws.forEach(function(w){
+      var open = S.open===w.id, id = esc(w.id);
+      h += '<button class="wk" data-act="toggle" data-id="'+id+'" aria-expanded="'+open+'"><span class="t">'+esc(dateStr(w.date))+'</span><span class="time">'+fmt(raceMs(w))+'</span><span class="muted small">'+esc(w.gymName||"No gym name")+' · '+esc((VOL[w.vol]||{}).name||"")+' · '+esc(DIVS[w.div]||"")+'</span></button>';
+      if(open){
+        h += '<div class="wkbody"><textarea class="strava" readonly id="st-'+id+'">'+esc(stravaText(w))+'</textarea>'+
+             '<div class="row"><button class="go" data-act="copy" data-id="'+id+'">Copy for Strava</button><button data-act="ask" data-c="w:'+id+'">Delete</button></div>'+
+             '<p class="msg" id="cm-'+id+'"></p>'+
+             (S.confirm==="w:"+w.id ? '<div class="confirm"><span>Delete this workout from your log?</span><button class="go" data-act="delW" data-id="'+id+'">Delete</button><button data-act="cancel">Keep</button></div>' : '')+
+             '</div>';
+      }
+    });
+    h += '</div>';
+  }
+
+  h += '<h2>Saved gyms</h2>';
+  if(!gyms.length) h += '<p class="empty">Gyms you save while setting up a workout show here.</p>';
+  else {
+    h += '<div class="plain">';
+    gyms.forEach(function(g){
+      var id = esc(g.id);
+      h += '<div class="item nocheck"><div><div class="title">'+esc(g.name)+'</div><div class="detail">'+esc(g.equipment.map(function(k){ return EQUIP_NAME[k]||k; }).join(", ")||"No equipment listed")+'</div>'+
+           (S.confirm==="g:"+g.id ? '<div class="confirm"><span>Delete this gym?</span><button class="go" data-act="delG" data-id="'+id+'">Delete</button><button data-act="cancel">Keep</button></div>' : '')+
+           '</div><button class="link" data-act="ask" data-c="g:'+id+'">Delete</button></div>';
+    });
+    h += '</div>';
+  }
+
+  var lb = null; try{ lb = localStorage.getItem(BKEY); }catch(e){}
+  var stale = ws.length && (!lb || Date.now()-Date.parse(lb) > 30*864e5);
+  h += '<h2>Backup</h2><div class="card"><p class="small" style="margin:0 0 10px">Everything is stored only on this phone. Deleting the home-screen app or clearing website data erases it, so keep a backup file in iCloud Drive or elsewhere.</p>'+
+       '<p class="small '+(stale?'':'muted')+'" style="margin:0 0 10px">'+(stale?'<span class="warn">Last backup: '+(lb?esc(dateStr(lb)):"never")+'</span>':'Last backup: '+(lb?esc(dateStr(lb)):"never"))+'</p>'+
+       '<div class="row"><button class="go" data-act="export">Export backup</button><button data-act="import">Import backup</button></div>'+
+       '<p class="msg" id="bkMsg">'+esc(S.msg)+'</p>'+
+       (S.pendingImport ? '<div class="confirm"><span>Import '+S.pendingImport.counts.workout+' workouts and '+S.pendingImport.counts.gym+' gyms'+(S.pendingImport.counts.profile?' plus your settings':'')+'? Items already here with the same ID are replaced; nothing else is removed.</span><button class="go" data-act="doImport">Import</button><button data-act="cancelImport">Cancel</button></div>' : '')+
+       '<textarea class="strava" id="bkText" readonly hidden></textarea></div>';
+  S.msg = "";
+  app.innerHTML = h; setBar("");
+}
+
+function vGym(){
+  var s=S.setup, gyms = Store.list("gym").sort(function(a,b){ return a.name.localeCompare(b.name); });
+  var h = '<div class="step">Step 1 of 4</div><h1>Where are you training?</h1>';
+  if(gyms.length){
+    h += '<div class="chips">';
+    gyms.forEach(function(g){ h += '<button class="chip" data-act="pickGym" data-id="'+esc(g.id)+'" aria-pressed="'+(s.gymId===g.id)+'">'+esc(g.name)+'</button>'; });
+    h += '<button class="chip" data-act="pickGym" data-id="" aria-pressed="'+(!s.gymId)+'">+ New gym</button></div>';
+  }
+  h += '<label class="field">Gym name<input type="text" id="gymName" maxlength="60" placeholder="e.g. Stanford gym" value="'+esc(s.gymName)+'"></label>';
+  h += '<p class="muted small" style="margin:0">What equipment is there?</p>';
+  EQUIP_GROUPS.forEach(function(g, gi){
+    h += '<h3>'+g[0]+' <button class="mini" data-act="groupAll" data-g="'+gi+'">All</button><button class="mini" data-act="groupNone" data-g="'+gi+'">None</button></h3><div class="grid">';
+    g[1].forEach(function(e){ h += '<label class="opt"><input type="checkbox" data-equip="'+e[0]+'"'+(s.equip.indexOf(e[0])>-1?" checked":"")+'><span>'+e[1]+'</span></label>'; });
+    h += '</div>';
+  });
+  h += '<div class="row" id="gymSave" style="margin-top:12px"></div><p class="msg" id="gymMsg">'+esc(S.msg)+'</p>';
+  S.msg = "";
+  app.innerHTML = h;
+  gymSaveBtn();
+  setBar('<button data-act="toHome">Cancel</button><span class="grow"></span><button class="go" data-act="next" data-to="avoid">Next</button>');
+}
+function gymSaveBtn(){
+  var s=S.setup, el=document.getElementById("gymSave"); if(!el) return;
+  var g = s.gymId && Store.get(s.gymId);
+  if(g){
+    var same = JSON.stringify(g.equipment.slice().sort())===JSON.stringify(s.equip.slice().sort()) && g.name===s.gymName.trim();
+    el.innerHTML = same ? '<span class="muted small">Saved as a recurring gym.</span>' : '<button data-act="saveGym">Update saved gym</button>';
+  } else el.innerHTML = '<button data-act="saveGym">Save as recurring gym</button>';
+}
+
+function vAvoid(){
+  var s=S.setup;
+  var h = '<div class="step">Step 2 of 4</div><h1>Anything to avoid?</h1><p class="lede">Exercises that load these areas drop to the bottom of each station’s swap list and are flagged if nothing else fits.</p><div class="grid">';
+  AVOID.forEach(function(a){ h += '<label class="opt"><input type="checkbox" data-avoid="'+a[0]+'"'+(s.avoid.indexOf(a[0])>-1?" checked":"")+'><span>'+a[1]+'</span></label>'; });
+  h += '</div><label class="field" style="margin-top:12px">Notes for yourself<textarea id="notes" maxlength="500" placeholder="e.g. left knee sore on deep lunges">'+esc(s.notes)+'</textarea></label>';
+  h += '<p class="muted small">Notes show at the top of your plan as a reminder; the checkboxes are what change the exercise picks. Both are remembered for next time.</p>';
+  app.innerHTML = h;
+  setBar('<button data-act="next" data-to="gym">Back</button><span class="grow"></span><button class="go" data-act="next" data-to="format">Next</button>');
+}
+
+function vFormat(){
+  var s=S.setup, h = '<div class="step">Step 3 of 4</div><h1>Format</h1>';
+  h += '<label class="field">Division loads<select id="div">';
+  for(var k in DIVS) h += '<option value="'+k+'"'+(s.div===k?" selected":"")+'>'+DIVS[k]+'</option>';
+  h += '</select></label><p class="muted small" style="margin:0 0 8px">Volume</p><div class="grid">';
+  for(var v in VOL) h += '<label class="opt"><input type="radio" name="vol" data-vol="'+v+'"'+(s.vol===v?" checked":"")+'><span>'+VOL[v].name+'<br><span class="muted small">'+VOL[v].est+'</span></span></label>';
+  h += '</div><p class="muted small" style="margin:14px 0 8px">Station picks</p><div class="grid">';
+  for(var md in MODES) h += '<label class="opt"><input type="radio" name="mode" data-mode="'+md+'"'+(s.mode===md?" checked":"")+'><span>'+MODES[md].name+'<br><span class="muted small">'+MODES[md].desc+'</span></span></label>';
+  h += '</div><p class="muted small">Race order and Open/Pro loads follow the HYROX 2026/27 rulebook. Time estimates are rough and vary with fitness.</p>';
+  app.innerHTML = h;
+  setBar('<button data-act="next" data-to="avoid">Back</button><span class="grow"></span><button class="go" data-act="next" data-to="plan">Build plan</button>');
+}
+
+function optBlock(key, checkable){
+  var opts = ranked(slotOpts(key)), id = S.plan.pick[key], o = findOpt(key, id);
+  var idx = -1; opts.forEach(function(x,i){ if(x.id===id) idx=i; });
+  var hit = hits(o, S.setup.avoid), isRun = key.charAt(0)==="r", i = +key.slice(1);
+  var done = checkable && S.sess && S.sess.checks[key];
+  var title = o.t(f(),L());
+  var h = '<div class="item '+(isRun?"run ":"")+(checkable?"":"nocheck ")+(done?"done":"")+'">';
+  if(checkable) h += '<span class="ck"><input type="checkbox" data-check="'+key+'" aria-label="Done: '+esc(title)+'"'+(done?" checked":"")+'><span class="box">'+CHECK+'</span></span>';
+  h += '<div><span class="title">'+esc(title)+'</span>'+(isRun||o.real ? "" : '<span class="muted small"> · for '+RACE[i-1]+'</span>')+
+       '<br><span class="detail">'+esc(o.d(f(),L()))+'</span>'+
+       (hit.length ? '<br><span class="warn">Loads: '+hit.map(function(t){return AVOID_NAME[t];}).join(", ")+'</span>' : '')+'</div><div class="side">';
+  if(checkable) h += '<span class="split" id="sp-'+key+'">'+(S.sess && S.sess.splits[key]!=null ? fmt(S.sess.splits[key]) : '')+'</span>';
+  if(opts.length>1 && !done) h += '<div class="swap"><button data-act="swap" data-key="'+key+'" data-dir="-1" aria-label="Previous option">‹</button><span>'+(idx+1)+'/'+opts.length+'</span><button data-act="swap" data-key="'+key+'" data-dir="1" aria-label="Next option">›</button></div>';
+  return h + '</div></div>';
+}
+function summaryTags(){
+  var s=S.setup, t = [s.gymName||"Unsaved gym", DIVS[s.div], VOL[s.vol].name, MODES[s.mode].name].concat(s.avoid.map(function(a){ return "Avoid: "+AVOID_NAME[a]; }));
+  var h = '<div class="summary">'+t.map(function(x){ return '<span class="tag">'+esc(x)+'</span>'; }).join("")+'</div>';
+  if(s.notes) h += '<div class="card small"><b>Your notes:</b> '+esc(s.notes)+'</div>';
+  return h;
+}
+function vPlan(){
+  var h = '<div class="row" style="justify-content:space-between"><div class="step">Step 4 of 4</div><button class="link" data-act="toHome">Home</button></div><h1>Your plan</h1>'+summaryTags()+
+          '<p class="lede">Use ‹ › to swap any run or station. Options that load an area you flagged come last.</p>'+
+          (S.setup.mode==="mix" ? '<button data-act="shuffle" style="margin-bottom:14px">Shuffle stations</button>' : '');
+  for(var i=1;i<=8;i++) h += '<section class="round" aria-label="Round '+i+'"><div class="num">'+i+'</div><div class="items">'+optBlock("r"+i,false)+optBlock("s"+i,false)+'</div></section>';
+  app.innerHTML = h;
+  setBar('<button data-act="next" data-to="format">Back</button><span class="grow"></span><button class="go" data-act="start">'+(S.sess?"Continue workout":"Start workout")+'</button>');
+}
+
+function plainItem(id, title, detail){
+  var done = S.sess.checks[id];
+  return '<div class="item '+(done?"done":"")+'"><span class="ck"><input type="checkbox" data-check="'+id+'" aria-label="Done: '+esc(title)+'"'+(done?" checked":"")+'><span class="box">'+CHECK+'</span></span>'+
+         '<div><span class="title">'+esc(title)+'</span><br><span class="detail">'+esc(detail)+'</span></div><div class="side"><span class="split" id="sp-'+id+'">'+(S.sess.splits[id]!=null?fmt(S.sess.splits[id]):'')+'</span></div></div>';
+}
+function vWorkout(){
+  var h = '<div class="row" style="justify-content:space-between"><button class="link" data-act="next" data-to="plan">‹ Plan</button><button class="link" data-act="toHome">Home</button></div>'+summaryTags();
+  h += '<h2>Warm-up</h2><div class="plain items">'+WARM.map(function(w){ return plainItem(w[0],w[1],w[2]); }).join("")+'</div><h2>Race</h2>';
+  for(var i=1;i<=8;i++) h += '<section class="round" aria-label="Round '+i+'"><div class="num">'+i+'</div><div class="items">'+optBlock("r"+i,true)+optBlock("s"+i,true)+'</div></section>';
+  h += '<h2>Cooldown</h2><div class="plain items">'+COOL.map(function(w){ return plainItem(w[0],w[1],w[2]); }).join("")+'</div>';
+  h += '<div id="finishBox" style="margin-top:20px"></div><button class="go big" data-act="askFinish" style="margin-top:8px">Finish and save</button>';
+  app.innerHTML = h;
+  setBar('<div class="clock" id="clock">'+fmt(elapsed())+'</div><div class="prog" id="prog"></div><button class="go" data-act="clock" id="clockBtn"></button>');
+  tick(); progress(); finishBox();
+}
+function finishBox(){
+  var el=document.getElementById("finishBox"); if(!el) return;
+  if(S.confirm!=="finish"){ el.innerHTML=""; return; }
+  var left = 0; document.querySelectorAll('[data-check]').forEach(function(b){ if(!b.checked) left++; });
+  el.innerHTML = '<div class="confirm"><span>'+(left? left+" item"+(left>1?"s":"")+" unchecked. Save anyway?" : "Save this workout to your log?")+'</span><button class="go" data-act="finish">Save</button><button data-act="cancel">Not yet</button></div>';
+}
+function tick(){
+  var c=document.getElementById("clock"); if(c) c.textContent = fmt(elapsed());
+  var b=document.getElementById("clockBtn"); if(b) b.textContent = S.sess && S.sess.startAt ? "Pause" : (S.sess && S.sess.banked ? "Resume" : "Start");
+}
+function progress(){
+  var el=document.getElementById("prog"); if(!el) return;
+  var all=document.querySelectorAll('[data-check]'), d=0; all.forEach(function(b){ if(b.checked) d++; });
+  el.textContent = d+" of "+all.length+" done";
+}
+
+function vDone(){
+  var w = Store.get(S.lastId);
+  if(!w){ S.screen="home"; return vHome(); }
+  w = Object.assign({id:S.lastId}, w);
+  var id = esc(w.id);
+  app.innerHTML = '<h1>Saved</h1><p class="lede">'+esc(dateStr(w.date))+' · '+esc(w.gymName||"No gym name")+'</p>'+
+    '<div class="card"><div class="muted small">Race time</div><div class="clock">'+fmt(raceMs(w))+'</div><div class="muted small" style="margin-top:6px">Session time '+fmt(w.sessionMs||0)+'</div></div>'+
+    '<textarea class="strava" readonly id="st-'+id+'">'+esc(stravaText(w))+'</textarea>'+
+    '<button class="go big" data-act="copy" data-id="'+id+'">Copy for Strava</button><p class="msg" id="cm-'+id+'"></p>';
+  setBar('<span class="grow"></span><button data-act="toHome">Done</button>');
+}
+
+/* ===================== Workout records ===================== */
+function durations(splits){
+  var keys = Object.keys(splits).sort(function(a,b){ return splits[a]-splits[b]; }), prev=0, out={};
+  keys.forEach(function(k){ out[k] = splits[k]-prev; prev = splits[k]; });
+  return out;
+}
+function raceMs(w){ var t=0; (w.items||[]).forEach(function(it){ if(it.ms!=null) t+=it.ms; }); return t; }
+function stravaText(w){
+  var lines = ["HYROX simulation, "+((VOL[w.vol]||{}).name||"").toLowerCase()];
+  if(w.gymName) lines.push("Gym: "+w.gymName);
+  lines.push("Race time: "+fmt(raceMs(w)));
+  if(w.sessionMs) lines.push("Session time incl. warm-up and cooldown: "+fmt(w.sessionMs));
+  lines.push("Loads: "+(DIVS[w.div]||""));
+  lines.push("");
+  (w.items||[]).forEach(function(it){ lines.push(it.label+": "+it.title+" – "+(it.ms!=null ? fmt(it.ms) : "not completed")); });
+  return lines.join("\n");
+}
+function saveWorkout(){
+  var d = durations(S.sess.splits), items=[];
+  for(var i=1;i<=8;i++){
+    var r = findOpt("r"+i, S.plan.pick["r"+i]), s = findOpt("s"+i, S.plan.pick["s"+i]);
+    items.push({label:"Run "+i, title:r.t(f(),L()), ms: S.sess.checks["r"+i] && d["r"+i]!=null ? d["r"+i] : null});
+    items.push({label:"Station "+i+(s.real?"":" ("+RACE[i-1]+" sub)"), title:s.t(f(),L()), ms: S.sess.checks["s"+i] && d["s"+i]!=null ? d["s"+i] : null});
+  }
+  var id = "w-"+Date.now();
+  Store.put(id, {type:"workout", date:new Date().toISOString(), gymName:S.setup.gymName.trim(), vol:S.setup.vol, div:S.setup.div, mode:S.setup.mode, sessionMs:elapsed(), items:items, picks:Object.assign({}, S.plan.pick)});
+  S.lastId = id; S.plan = null; S.sess = null; S.confirm = null;
+  persist();
+}
+
+/* ===================== Clipboard and files ===================== */
+function copyText(id){
+  var ta = document.getElementById("st-"+id), msg = document.getElementById("cm-"+id), txt = ta.value;
+  function ok(){ msg.textContent = "Copied. Paste it into your Strava activity description."; }
+  function manual(){
+    try{ ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length); if(document.execCommand && document.execCommand("copy")){ ok(); return; } }catch(e){}
+    msg.textContent = "Couldn’t copy automatically. The text is selected; use Copy from the menu.";
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, manual); else manual();
+}
+function markBackedUp(){ try{ localStorage.setItem(BKEY, new Date().toISOString()); }catch(e){} }
+function exportBackup(){
+  var json = backupJSON(), name = "hyrox-sim-backup-"+new Date().toISOString().slice(0,10)+".json";
+  var msg = document.getElementById("bkMsg");
+  var file = null; try{ file = new File([json], name, {type:"application/json"}); }catch(e){}
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:"HYROX Sim backup"}).then(function(){
+      markBackedUp(); S.msg = "Backup shared. Save it to Files or iCloud Drive."; rerender();
+    }).catch(function(e){ if(e && e.name==="AbortError") msg.textContent = "Backup cancelled."; else downloadFallback(json, name); });
+    return;
+  }
+  downloadFallback(json, name);
+}
+function downloadFallback(json, name){
+  var msg = document.getElementById("bkMsg"), ta = document.getElementById("bkText");
+  try{
+    var url = URL.createObjectURL(new Blob([json], {type:"application/json"}));
+    var a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    markBackedUp(); msg.textContent = "Backup file created. If nothing downloaded, copy the text below into a note.";
+  }catch(e){ msg.textContent = "Couldn’t create a file. Copy the text below into a note instead."; }
+  ta.hidden = false; ta.value = json;
+}
+function importText(text){
+  var p = parseBackup(text);
+  if(p.error){ S.msg = p.error; S.pendingImport = null; }
+  else if(!Object.keys(p.items).length){ S.msg = "That backup has nothing to import."; S.pendingImport = null; }
+  else S.pendingImport = p;
+  rerender();
+}
+
+/* ===================== Events ===================== */
+var ACT = {
+  "new":function(){ S.setup = newSetup(); S.plan=null; S.sess=null; S.screen="gym"; persist(); render(); },
+  resume:function(){ S.screen = S.sess ? "workout" : "plan"; render(); },
+  ask:function(b){ S.confirm=b.dataset.c; rerender(); },
+  discard:function(){ S.plan=null; S.sess=null; S.confirm=null; persist(); rerender(); },
+  cancel:function(){ S.confirm=null; if(S.screen==="workout") finishBox(); else rerender(); },
+  toHome:function(){ S.screen="home"; S.confirm=null; persist(); render(); },
+  toggle:function(b){ S.open = S.open===b.dataset.id ? null : b.dataset.id; S.confirm=null; rerender(); },
+  copy:function(b){ copyText(b.dataset.id); },
+  delW:function(b){ Store.del(b.dataset.id); S.open=null; S.confirm=null; rerender(); },
+  delG:function(b){ Store.del(b.dataset.id); S.confirm=null; rerender(); },
+  "export":function(){ exportBackup(); },
+  "import":function(){ var inp=document.getElementById("importFile"); inp.value=""; inp.click(); },
+  doImport:function(){
+    var c = S.pendingImport.counts;
+    S.msg = applyBackup(S.pendingImport) ? "Imported "+c.workout+" workouts and "+c.gym+" gyms." : "Import failed: this phone’s storage may be full.";
+    S.pendingImport = null; rerender();
+  },
+  cancelImport:function(){ S.pendingImport=null; rerender(); },
+  pickGym:function(b){
+    var id=b.dataset.id, g=id && Store.get(id);
+    if(g){ S.setup.gymId=id; S.setup.gymName=g.name; S.setup.equip=g.equipment.slice(); }
+    else { S.setup.gymId=null; S.setup.gymName=""; S.setup.equip=[]; }
+    persist(); rerender();
+  },
+  groupAll:function(b){ EQUIP_GROUPS[+b.dataset.g][1].forEach(function(e){ if(S.setup.equip.indexOf(e[0])<0) S.setup.equip.push(e[0]); }); persist(); rerender(); },
+  groupNone:function(b){ var keys = EQUIP_GROUPS[+b.dataset.g][1].map(function(e){return e[0];}); S.setup.equip = S.setup.equip.filter(function(k){ return keys.indexOf(k)<0; }); persist(); rerender(); },
+  saveGym:function(){
+    var s=S.setup, name=s.gymName.trim(), msg=document.getElementById("gymMsg");
+    if(!name){ msg.textContent = "Give the gym a name first."; document.getElementById("gymName").focus(); return; }
+    var id = s.gymId && Store.get(s.gymId) ? s.gymId : "gym-"+Date.now();
+    Store.put(id, {type:"gym", name:name, equipment:s.equip.slice()});
+    s.gymId = id; s.gymName = name; S.msg = "Saved “"+name+"”."; persist(); rerender();
+  },
+  next:function(b){
+    var to=b.dataset.to;
+    if(S.screen==="avoid" || S.screen==="format" || (S.screen==="gym" && S.setup.gymId)) saveProfile();
+    if(to==="plan" && (!S.plan || S.plan.sig!==sig())) buildPlan();
+    S.screen=to; S.confirm=null; persist(); render();
+  },
+  swap:function(b){
+    var key=b.dataset.key, opts=ranked(slotOpts(key)), cur=S.plan.pick[key], i=0;
+    opts.forEach(function(o,j){ if(o.id===cur) i=j; });
+    i = (i + (+b.dataset.dir) + opts.length) % opts.length;
+    S.plan.pick[key] = opts[i].id; persist(); rerender();
+  },
+  shuffle:function(){ shuffleStations(); persist(); rerender(); },
+  start:function(){ if(!S.sess) S.sess={checks:{}, splits:{}, startAt:null, banked:0}; S.screen="workout"; persist(); render(); },
+  clock:function(){ var x=S.sess; if(x.startAt){ x.banked += Date.now()-x.startAt; x.startAt=null; } else x.startAt=Date.now(); persist(); tick(); },
+  askFinish:function(){ S.confirm="finish"; finishBox(); var fb=document.getElementById("finishBox"); if(fb.scrollIntoView) fb.scrollIntoView({block:"center"}); },
+  finish:function(){ saveWorkout(); S.screen="done"; render(); }
+};
+document.addEventListener("click", function(e){
+  var b = e.target.closest("[data-act]"); if(!b) return;
+  var fn = ACT[b.dataset.act]; if(fn) fn(b);
+});
+document.addEventListener("change", function(e){
+  var t=e.target, s=S.setup;
+  if(t.id==="importFile"){
+    var file = t.files && t.files[0]; if(!file) return;
+    var rd = new FileReader(); rd.onload = function(){ importText(String(rd.result)); }; rd.onerror = function(){ S.msg="Couldn’t read that file."; rerender(); }; rd.readAsText(file);
+  }
+  else if(t.dataset.equip){ var k=t.dataset.equip, i=s.equip.indexOf(k); if(t.checked && i<0) s.equip.push(k); if(!t.checked && i>-1) s.equip.splice(i,1); persist(); gymSaveBtn(); }
+  else if(t.dataset.avoid){ var a=t.dataset.avoid, j=s.avoid.indexOf(a); if(t.checked && j<0) s.avoid.push(a); if(!t.checked && j>-1) s.avoid.splice(j,1); persist(); }
+  else if(t.dataset.vol){ s.vol=t.dataset.vol; persist(); }
+  else if(t.dataset.mode){ s.mode=t.dataset.mode; persist(); }
+  else if(t.id==="div"){ s.div=t.value; persist(); }
+  else if(t.dataset.check){
+    var key=t.dataset.check, x=S.sess;
+    x.checks[key]=t.checked;
+    if(t.checked && running()) x.splits[key]=elapsed(); else delete x.splits[key];
+    persist();
+    if(/^[rs]\d$/.test(key)) rerender();
+    else { var sp=document.getElementById("sp-"+key); if(sp) sp.textContent = x.splits[key]!=null?fmt(x.splits[key]):""; t.closest(".item").classList.toggle("done", t.checked); progress(); }
+    if(S.confirm==="finish") finishBox();
+  }
+});
+document.addEventListener("input", function(e){
+  var t=e.target;
+  if(t.id==="gymName"){ S.setup.gymName=t.value; persist(); gymSaveBtn(); }
+  else if(t.id==="notes"){ S.setup.notes=t.value; persist(); }
+});
+
+/* Offline support: cache the app once it has been served over https (or localhost). */
+if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")){
+  window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+}
+
+/* Test hook: only exposed when a test harness sets window.__HYROX_TEST__ before this script runs. */
+if(window.__HYROX_TEST__) window.__HYROX_TEST__.api = {
+  n:n, m:m, mins:mins, fmt:fmt, has:has, hits:hits, ranked:ranked, eligible:eligible, slotOpts:slotOpts, findOpt:findOpt,
+  buildPlan:buildPlan, shuffleStations:shuffleStations, mixPick:mixPick, durations:durations, raceMs:raceMs, stravaText:stravaText,
+  backupJSON:backupJSON, parseBackup:parseBackup, applyBackup:applyBackup, importText:importText,
+  S:S, Store:Store, RUN:RUN, STATIONS:STATIONS, VOL:VOL, LOADS:LOADS, DIVS:DIVS, RACE:RACE, EQUIP:EQUIP, EQUIP_GROUPS:EQUIP_GROUPS, AVOID:AVOID, MODES:MODES
+};
+
+setInterval(function(){ if(S.screen==="workout") tick(); }, 500);
+render();
+})();
+</script>
+</body>
+</html>
