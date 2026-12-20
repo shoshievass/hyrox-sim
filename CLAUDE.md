@@ -23,5 +23,5 @@ The owner wants a public GitHub repo named `hyrox-sim` serving `src/` on GitHub 
 4. Initialise git on `main`, commit, and create the public repo with `gh repo create hyrox-sim --public --source . --push`. Confirm the repo name and visibility with the owner before running it.
 5. Enable Pages with the workflow as its source (`gh api -X POST repos/{owner}/hyrox-sim/pages -f build_type=workflow`, or update it if it already exists).
 6. Watch the workflow run until it finishes (`gh run watch`). If it fails, read the logs, fix the cause, and push again.
-7. Confirm the live site works: fetch `https://{owner}.github.io/hyrox-sim/`, `sw.js`, `manifest.webmanifest` and `apple-touch-icon.png`, and check each returns 200.
+7. Confirm the live site works: fetch `https://{owner}.github.io/hyrox-sim/`, `sw.js`, `manifest.webmanifest` and `icon-sled-180.png`, and check each returns 200.
 8. Report the final address, and remind the owner to open it in Safari on the iPhone, tap Share, then Add to Home Screen, then open it once while online.

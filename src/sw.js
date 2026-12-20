@@ -1,13 +1,13 @@
 /* HYROX Sim service worker: caches the app so it opens with no connection.
    Bump CACHE whenever you upload changed files, so phones pick up the new version. */
-const CACHE = "hyrox-sim-v2";
+const CACHE = "hyrox-sim-v3";
 const FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./apple-touch-icon.png",
-  "./icon-192.png",
-  "./icon-512.png"
+  "./icon-sled-180.png",
+  "./icon-sled-192.png",
+  "./icon-sled-512.png"
 ];
 
 self.addEventListener("install", (event) => {

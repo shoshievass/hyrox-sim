@@ -12,7 +12,7 @@ The app has to be served from a web address once so Safari can install it. GitHu
 
 You can do this from your iPhone in Safari, or from a computer.
 
-1. Unzip the download. In the Files app, tap the zip and it expands into a folder. You need the six files inside `src`: `index.html`, `sw.js`, `manifest.webmanifest`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png`.
+1. Unzip the download. In the Files app, tap the zip and it expands into a folder. You need the six files inside `src`: `index.html`, `sw.js`, `manifest.webmanifest`, `icon-sled-180.png`, `icon-sled-192.png` and `icon-sled-512.png`.
 2. Sign in to [github.com](https://github.com) (a free account is fine).
 3. Create a new repository: tap **+** then **New repository**, name it `hyrox-sim`, leave it **Public**, and tap **Create repository**. Free GitHub Pages needs a public repository. That makes the app's code public, but never your data, which stays on your phone.
 4. On the new repository page, tap **uploading an existing file** (or **Add file → Upload files**), choose all six files, and tap **Commit changes**.

@@ -47,6 +47,6 @@ small = layer.resize((int(S * k), int(S * k)), Image.LANCZOS)
 img = Image.new("RGB", (S, S), BG)
 off = (S - small.width) // 2
 img.paste(small, (off, off + 10))
-for name, size in [("icon-512.png", 512), ("icon-192.png", 192), ("apple-touch-icon.png", 180)]:
+for name, size in [("icon-sled-512.png", 512), ("icon-sled-192.png", 192), ("icon-sled-180.png", 180)]:
     img.resize((size, size), Image.LANCZOS).save(os.path.join(out, name), optimize=True)
 print("ok")
