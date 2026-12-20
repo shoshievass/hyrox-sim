@@ -1,6 +1,6 @@
 /* HYROX Sim service worker: caches the app so it opens with no connection.
    Bump CACHE whenever you upload changed files, so phones pick up the new version. */
-const CACHE = "hyrox-sim-v1";
+const CACHE = "hyrox-sim-v2";
 const FILES = [
   "./",
   "./index.html",
